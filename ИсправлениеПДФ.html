@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Обработка текста — удаление переносов строк (улучшенная версия)</title>
+<style>
+:root {
+--bg: #f4f5f7;
+--card-bg: #ffffff;
+--text: #1a1a2e;
+--text-secondary: #555;
+--border: #dde1e6;
+--accent: #3b6df0;
+--accent-hover: #2b52c9;
+--success: #1e8c4a;
+--danger: #c0392b;
+--radius: 10px;
+--shadow: 0 2px 12px rgba(0, 0, 0, 0.07);
+--transition: 0.2s ease;
+}
+* {
+margin: 0;
+padding: 0;
+box-sizing: border-box;
+}
+body {
+font-family: 'Segoe UI', 'Inter', system-ui, -apple-system, sans-serif;
+background: var(--bg);
+color: var(--text);
+min-height: 100vh;
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: flex-start;
+padding: 20px;
+line-height: 1.5;
+}
+.container {
+width: 100%;
+max-width: 900px;
+background: var(--card-bg);
+border-radius: 16px;
+box-shadow: var(--shadow);
+padding: 32px 28px 24px;
+}
+.header {
+text-align: center;
+margin-bottom: 24px;
+}
+.header h1 {
+font-size: 1.7rem;
+font-weight: 700;
+letter-spacing: -0.3px;
+color: #1a1a2e;
+margin-bottom: 6px;
+}
+.header .subtitle {
+font-size: 0.9rem;
+color: var(--text-secondary);
+max-width: 700px;
+margin: 0 auto;
+line-height: 1.5;
+}
+.header .subtitle code {
+background: #eef1f7;
+padding: 2px 7px;
+border-radius: 4px;
+font-size: 0.85rem;
+white-space: nowrap;
+}
+.hidden {
+display: none;
+}
+.btn-row {
+display: flex;
+flex-wrap: wrap;
+gap: 10px;
+margin-bottom: 20px;
+justify-content: center;
+}
+button {
+display: inline-flex;
+align-items: center;
+gap: 7px;
+padding: 10px 18px;
+font-size: 0.95rem;
+font-weight: 600;
+border: none;
+border-radius: var(--radius);
+cursor: pointer;
+transition: background var(--transition), transform var(--transition), box-shadow var(--transition);
+white-space: nowrap;
+letter-spacing: 0.2px;
+}
+button:active {
+transform: scale(0.97);
+}
+button:focus-visible {
+outline: 3px solid rgba(59, 109, 240, 0.45);
+outline-offset: 2px;
+}
+.btn-primary {
+background: var(--accent);
+color: #fff;
+}
+.btn-primary:hover {
+background: var(--accent-hover);
+box-shadow: 0 4px 14px rgba(59, 109, 240, 0.35);
+}
+.btn-outline {
+background: #fff;
+color: var(--accent);
+border: 2px solid var(--accent);
+}
+.btn-outline:hover {
+background: #eef3ff;
+}
+.btn-success {
+background: var(--success);
+color: #fff;
+}
+.btn-success:hover {
+background: #166b38;
+box-shadow: 0 4px 14px rgba(30, 140, 74, 0.35);
+}
+.btn-secondary {
+background: #e8ecf1;
+color: #333;
+}
+.btn-secondary:hover {
+background: #d5dbe3;
+}
+.section {
+margin-bottom: 18px;
+}
+.section-label {
+display: flex;
+align-items: center;
+justify-content: space-between;
+margin-bottom: 6px;
+font-weight: 600;
+font-size: 0.9rem;
+color: #444;
+letter-spacing: 0.1px;
+}
+.section-label .badge {
+font-weight: 500;
+font-size: 0.78rem;
+background: #eef1f7;
+padding: 3px 10px;
+border-radius: 20px;
+color: #555;
+}
+textarea {
+width: 100%;
+border: 2px solid var(--border);
+border-radius: var(--radius);
+padding: 14px 16px;
+font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', 'Monaco', monospace;
+font-size: 0.9rem;
+line-height: 1.6;
+resize: vertical;
+transition: border-color var(--transition), box-shadow var(--transition);
+background: #fafbfc;
+color: #1a1a2e;
+}
+textarea:focus {
+outline: none;
+border-color: var(--accent);
+box-shadow: 0 0 0 4px rgba(59, 109, 240, 0.08);
+background: #fff;
+}
+textarea#outputArea {
+background: #f9fafb;
+border-color: #c8d6e0;
+cursor: default;
+}
+textarea#outputArea:focus {
+border-color: #a0b8cc;
+}
+.stats-row {
+display: flex;
+flex-wrap: wrap;
+gap: 14px;
+margin-top: 6px;
+font-size: 0.82rem;
+color: var(--text-secondary);
+}
+.stats-row span {
+background: #f0f3f7;
+padding: 4px 10px;
+border-radius: 14px;
+white-space: nowrap;
+}
+.stats-row .highlight {
+background: #e6f7ed;
+color: #166b38;
+font-weight: 600;
+}
+.toast {
+position: fixed;
+top: 20px;
+left: 50%;
+transform: translateX(-50%);
+background: #1a1a2e;
+color: #fff;
+padding: 12px 22px;
+border-radius: 30px;
+font-size: 0.9rem;
+font-weight: 500;
+z-index: 999;
+opacity: 0;
+pointer-events: none;
+transition: opacity 0.35s ease, transform 0.35s ease;
+box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+}
+.toast.show {
+opacity: 1;
+transform: translateX(-50%) translateY(4px);
+}
+.toast.error {
+background: #c0392b;
+}
+hr.divider {
+border: none;
+border-top: 1px solid var(--border);
+margin: 18px 0 14px;
+}
+.footer {
+text-align: center;
+margin-top: 20px;
+font-size: 0.8rem;
+color: var(--text-secondary);
+border-top: 1px solid var(--border);
+padding-top: 14px;
+width: 100%;
+max-width: 900px;
+}
+.footer a {
+color: var(--accent);
+text-decoration: none;
+}
+.footer a:hover {
+text-decoration: underline;
+}
+@media (max-width: 600px) {
+.container {
+padding: 18px 14px 16px;
+}
+.header h1 {
+font-size: 1.3rem;
+}
+button {
+padding: 8px 14px;
+font-size: 0.85rem;
+}
+textarea {
+font-size: 0.82rem;
+padding: 10px 12px;
+}
+.stats-row {
+gap: 6px;
+font-size: 0.75rem;
+}
+.footer {
+font-size: 0.7rem;
+padding-top: 10px;
+margin-top: 14px;
+}
+}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="header">
+<h1>📝 Исправление Текста из PDF</h1>
+<p class="subtitle hidden" id="infoPanel">
+<strong>Правила обработки:</strong><br>
+1. Дефис/тире перед переносом → склейка слов.<br>
+2. Буква → маленькая буква <em>того же алфавита</em> после переноса → склейка (защита от разрыва слов типа «выс<strong>·</strong>ших»).<br>
+3. Если перед переносом стоит буква или цифра, но <strong>не</strong> выполнены условия п. 1 (дефис/тире перед переносом) и п. 2 (после переноса идёт маленькая буква того же алфавита), то перенос строки заменяется на <strong>один пробел</strong>.<br>
+4. Иначе → удаление переноса.<br>
+5. <strong>После удаления переносов:</strong> между слитными буквами и цифрами (кириллица, латиница, греческий и др.) вставляется пробел. Двойные пробелы схлопываются.<br>
+6. <strong>Сохранение абзацев:</strong> Границы абзацев определяются по:<br>
+&nbsp;&nbsp;— двойным переносам (с любыми пробелами между),<br>
+&nbsp;&nbsp;— отступу красной строки (два и более любых пробельных символа <em>после</em> переноса),<br>
+&nbsp;&nbsp;— двум и более пробельным символам <em>перед</em> переносом (в конце строки).<br>
+Все виды пробельных символов (пробел, табуляция, неразрывный пробел и др.) учитываются.
+</p>
+</div>
+<div class="btn-row">
+<button class="btn-primary" id="btnClipboard">📋 Из буфера</button>
+<button class="btn-outline" id="btnProcess">🔄 Обработать</button>
+<button class="btn-secondary" id="btnClear">🗑 Очистить</button>
+<button class="btn-success" id="btnDownload">💾 Скачать TXT</button>
+<button class="btn-secondary" id="btnInfo">ℹ️ Информация</button>
+</div>
+<div class="section">
+<div class="section-label">
+<span>📥 Исходный текст</span>
+<span class="badge" id="inputStats">симв: 0 | строк: 0</span>
+</div>
+<textarea id="inputArea" rows="10" placeholder="Вставьте текст сюда или нажмите «📋 Из буфера»…"></textarea>
+<div class="stats-row" id="inputDetailStats">
+<span>Символов: <strong id="inputChars">0</strong></span>
+<span>Переносов строк: <strong id="inputBreaks">0</strong></span>
+</div>
+</div>
+<hr class="divider">
+<div class="section">
+<div class="section-label">
+<span>📤 Результат обработки</span>
+<span class="badge" id="outputStats">симв: 0 | строк: 0</span>
+</div>
+<textarea id="outputArea" rows="10" readonly placeholder="Здесь появится обработанный текст…"></textarea>
+<div class="stats-row" id="outputDetailStats">
+<span>Символов: <strong id="outputChars">0</strong></span>
+<span>Переносов строк: <strong id="outputBreaks">0</strong></span>
+<span class="highlight">Удалено переносов: <strong id="removedBreaks">0</strong></span>
+</div>
+</div>
+</div>
+
+<div class="footer">
+    &copy; 2026 ant3mc. Licensed under the <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank">GNU Affero General Public License v3.0</a>.
+</div>
+
+<div class="toast" id="toast"></div>
+<script>
+(function() {
+const inputArea = document.getElementById('inputArea');
+const outputArea = document.getElementById('outputArea');
+const btnClipboard = document.getElementById('btnClipboard');
+const btnProcess = document.getElementById('btnProcess');
+const btnClear = document.getElementById('btnClear');
+const btnDownload = document.getElementById('btnDownload');
+const btnInfo = document.getElementById('btnInfo');
+const infoPanel = document.getElementById('infoPanel');
+const toast = document.getElementById('toast');
+const inputChars = document.getElementById('inputChars');
+const inputBreaks = document.getElementById('inputBreaks');
+const outputChars = document.getElementById('outputChars');
+const outputBreaks = document.getElementById('outputBreaks');
+const removedBreaks = document.getElementById('removedBreaks');
+const inputStats = document.getElementById('inputStats');
+const outputStats = document.getElementById('outputStats');
+
+const LINE_BREAK_PATTERN = /(\r\n|\n|\r|\u2028)/g;
+
+// Удаляемые знаки перед переносом (дефисы, мягкий перенос, ZWSP)
+const DASH_BEFORE = '[\\-\\u2010\\u2013\\u00AD\\u200B]';
+
+// Регулярное выражение: (дефис)? + перенос строки
+const SOFT_BREAK_REGEX = new RegExp(
+`(${DASH_BEFORE})?(\\r\\n|\\n|\\r|\\u2028)`,
+'g'
+);
+
+// Функция замены с улучшенным правилом: пробел не ставится, если перед переносом буква,
+// а сразу после переноса (без пробелов) — маленькая буква того же алфавита.
+function replaceBreaks(match, optionalDash, lineBreak, offset, fullText) {
+// 1. Если захвачен дефис/тире перед переносом → удаляем всё (склейка без пробела)
+if (optionalDash !== undefined && optionalDash !== '') {
+return '';
+}
+
+// Символ непосредственно перед переносом
+const prevChar = offset > 0 ? fullText[offset - 1] : '';
+// Символ сразу после переноса (без пропуска пробелов)
+const nextChar = offset + match.length < fullText.length ? fullText[offset + match.length] : '';
+
+// Определяем алфавит и регистр
+const isPrevCyrillic = /[А-ЯЁа-яё]/.test(prevChar);
+const isPrevLatin = /[A-Za-z]/.test(prevChar);
+const isPrevLetter = isPrevCyrillic || isPrevLatin;
+
+const isNextLowercaseCyrillic = /[а-яё]/.test(nextChar);
+const isNextLowercaseLatin = /[a-z]/.test(nextChar);
+
+// Новое правило: склеивание без пробела, если перед переносом буква,
+// а сразу после переноса — маленькая буква того же алфавита.
+if ((isPrevCyrillic && isNextLowercaseCyrillic) || (isPrevLatin && isNextLowercaseLatin)) {
+return '';
+}
+
+// Старая логика для всех остальных случаев
+const isPrevLetterOrDigit = /[A-Za-zА-ЯЁа-яё0-9]/.test(prevChar);
+if (isPrevLetterOrDigit) {
+return ' ';
+}
+
+// Если перед переносом не буква и не цифра (знак препинания и т.п.) — просто удаляем перенос
+return '';
+}
+
+function separateLettersAndDigits(text) {
+// Цифра → Буква: "19Примерами" → "19 Примерами"
+text = text.replace(/(\p{N})(\p{L})/gu, '$1 $2');
+// Буква → Цифра: "Глава1" → "Глава 1"
+text = text.replace(/(\p{L})(\p{N})/gu, '$1 $2');
+return text;
+}
+
+function countLineBreaks(text) {
+if (!text) return 0;
+const matches = text.match(LINE_BREAK_PATTERN);
+return matches ? matches.length : 0;
+}
+
+function countLines(text) {
+if (!text) return 0;
+return text.split(/\r\n|\n|\r|\u2028/).length;
+}
+
+function processText(original) {
+    if (!original) {
+        return { result: '', removedCount: 0 };
+    }
+    const breaksBefore = countLineBreaks(original);
+
+    // Нормализация переносов строк к единому символу
+    let text = original.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+
+    // Разделение текста на абзацы.
+    // Ищем:
+    // - перенос + ещё перенос (с возможными пробелами между) → двойной перенос
+    // - перенос + 2+ пробельных символа → отступ красной строки (после переноса)
+    // - 2+ пробельных символа + перенос → отступ перед переносом (в конце строки)
+    let paragraphs = text.split(/\n(?:\s*\n|\s{2,})|\s{2,}\n/);
+
+    let cleanedParagraphs = [];
+
+    for (let p of paragraphs) {
+        // Пропускаем пустые блоки, которые могли возникнуть
+        if (p.trim().length === 0) continue;
+
+        // Шаг 1: удаление одиночных переносов строк внутри абзаца
+        let processedP = p.replace(SOFT_BREAK_REGEX, replaceBreaks);
+
+        // Шаг 2: разделение слитных букв и цифр
+        processedP = separateLettersAndDigits(processedP);
+
+        // Шаг 3: схлопывание множественных пробелов строго внутри абзаца
+        processedP = processedP.replace(/ {2,}/g, ' ');
+
+        cleanedParagraphs.push(processedP.trim());
+    }
+
+    // Сборка текста с сохранением двойного переноса между абзацами
+    let result = cleanedParagraphs.join('\n\n');
+
+    const breaksAfter = countLineBreaks(result);
+    const removedCount = Math.max(0, breaksBefore - breaksAfter);
+
+    return { result: result, removedCount: removedCount };
+}
+
+function updateUI(originalText, processedText, removedCount) {
+outputArea.value = processedText;
+
+const origChars = originalText.length;
+const origBreaks = countLineBreaks(originalText);
+const origLines = countLines(originalText);
+
+inputChars.textContent = origChars.toLocaleString();
+inputBreaks.textContent = origBreaks.toLocaleString();
+inputStats.textContent = `симв: ${origChars.toLocaleString()} | строк: ${origLines.toLocaleString()}`;
+
+const procChars = processedText.length;
+const procBreaks = countLineBreaks(processedText);
+const procLines = countLines(processedText);
+
+outputChars.textContent = procChars.toLocaleString();
+outputBreaks.textContent = procBreaks.toLocaleString();
+removedBreaks.textContent = removedCount.toLocaleString();
+outputStats.textContent = `симв: ${procChars.toLocaleString()} | строк: ${procLines.toLocaleString()}`;
+}
+
+function runProcessing() {
+const originalText = inputArea.value;
+if (!originalText) {
+outputArea.value = '';
+updateUI('', '', 0);
+return;
+}
+const { result, removedCount } = processText(originalText);
+updateUI(originalText, result, removedCount);
+}
+
+function showToast(message, isError = false) {
+toast.textContent = message;
+toast.className = 'toast' + (isError ? ' error' : '');
+void toast.offsetWidth;
+toast.classList.add('show');
+clearTimeout(toast._hideTimeout);
+toast._hideTimeout = setTimeout(() => {
+toast.classList.remove('show');
+}, 2500);
+}
+
+btnClipboard.addEventListener('click', async () => {
+if (!navigator.clipboard || !navigator.clipboard.readText) {
+showToast('⚠️ Браузер не поддерживает чтение буфера. Вставьте текст вручную (Ctrl+V).', true);
+inputArea.focus();
+return;
+}
+try {
+const clipboardText = await navigator.clipboard.readText();
+if (!clipboardText || clipboardText.trim() === '') {
+showToast('⚠️ Буфер обмена пуст или содержит не текстовые данные.', true);
+return;
+}
+inputArea.value = clipboardText;
+runProcessing();
+showToast(`✅ Текст загружен из буфера (${clipboardText.length.toLocaleString()} симв.)`);
+} catch (err) {
+console.error('Ошибка чтения буфера:', err);
+showToast('❌ Не удалось прочитать буфер. Разрешите доступ или вставьте текст вручную.', true);
+inputArea.focus();
+}
+});
+
+btnProcess.addEventListener('click', () => {
+if (!inputArea.value.trim()) {
+showToast('⚠️ Вставьте текст для обработки.', true);
+inputArea.focus();
+return;
+}
+runProcessing();
+const { removedCount } = processText(inputArea.value);
+showToast(`✅ Обработано! Удалено переносов: ${removedCount.toLocaleString()}`);
+});
+
+btnClear.addEventListener('click', () => {
+inputArea.value = '';
+outputArea.value = '';
+updateUI('', '', 0);
+showToast('🗑 Поля очищены.');
+inputArea.focus();
+});
+
+btnDownload.addEventListener('click', () => {
+const processedText = outputArea.value;
+if (!processedText) {
+showToast('⚠️ Нет результата для скачивания. Сначала обработайте текст.', true);
+return;
+}
+const now = new Date();
+const pad = n => String(n).padStart(2, '0');
+const timestamp = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}-${pad(now.getSeconds())}`;
+const filename = `processed_${timestamp}.txt`;
+
+const blob = new Blob([processedText], { type: 'text/plain;charset=utf-8' });
+const url = URL.createObjectURL(blob);
+const link = document.createElement('a');
+link.href = url;
+link.download = filename;
+document.body.appendChild(link);
+link.click();
+document.body.removeChild(link);
+URL.revokeObjectURL(url);
+
+const sizeKB = (blob.size / 1024).toFixed(1);
+showToast(`💾 Файл «${filename}» сохранён (${sizeKB} КБ)`);
+});
+
+btnInfo.addEventListener('click', () => {
+const isHidden = infoPanel.classList.toggle('hidden');
+btnInfo.textContent = isHidden ? 'ℹ️ Информация' : '✖️ Скрыть';
+});
+
+let debounceTimer;
+inputArea.addEventListener('input', () => {
+clearTimeout(debounceTimer);
+debounceTimer = setTimeout(() => {
+runProcessing();
+}, 350);
+});
+
+inputArea.addEventListener('paste', () => {
+setTimeout(() => {
+runProcessing();
+}, 50);
+});
+
+document.addEventListener('keydown', (e) => {
+if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+e.preventDefault();
+if (inputArea.value.trim()) {
+runProcessing();
+const { removedCount } = processText(inputArea.value);
+showToast(`✅ Обработано! Удалено переносов: ${removedCount.toLocaleString()}`);
+}
+}
+if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+e.preventDefault();
+btnDownload.click();
+}
+});
+
+window.addEventListener('DOMContentLoaded', () => {
+setTimeout(async () => {
+if (navigator.clipboard && navigator.clipboard.readText) {
+try {
+const text = await navigator.clipboard.readText();
+if (text && text.trim()) {
+inputArea.value = text;
+runProcessing();
+showToast('📋 Текст автоматически загружен из буфера обмена.');
+}
+} catch (_) {}
+}
+}, 400);
+inputArea.focus();
+});
+})();
+</script>
+</body>
+</html>
